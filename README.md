@@ -2,6 +2,8 @@
 
 **A loud, can't-miss Caps Lock indicator for the macOS menu bar.**
 
+**Website:** [help.lolek.cz/shouty](https://help.lolek.cz/shouty/) · **[Download the latest version](../../releases/latest)**
+
 Typing in all caps is shouting. Shouty tells you when you're doing it by accident, so you never have to glance down at the keyboard LED again.
 
 - **Caps Lock on:** the ⇪ icon turns into a green, inverted badge you can't miss. Optionally, a thin green border can frame every display too (click-through, also shows over full-screen apps).
