@@ -57,6 +57,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private weak var stateMenuItem: NSMenuItem?
+
+    private var stateTitle: String {
+        (capsOn ?? false) ? "Caps Lock: ON" : "Caps Lock: off"
+    }
+
     private var soundOn: NSSound?
     private var soundOff: NSSound?
 
@@ -110,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let isChange = capsOn != nil // no sound for the initial state at launch
             capsOn = on
             render()
+            stateMenuItem?.title = stateTitle // keeps an open menu in sync
             if isChange { playSound(on: on) }
         }
     }
@@ -190,10 +197,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let state = NSMenuItem(title: (capsOn ?? false) ? "Caps Lock: ON" : "Caps Lock: off",
-                               action: nil, keyEquivalent: "")
+        let about = NSMenuItem(title: "About Shouty", action: #selector(showAbout), keyEquivalent: "")
+        about.target = self
+        menu.addItem(about)
+        menu.addItem(.separator())
+
+        let state = NSMenuItem(title: stateTitle, action: nil, keyEquivalent: "")
         state.isEnabled = false
         menu.addItem(state)
+        stateMenuItem = state
         menu.addItem(.separator())
 
         let border = NSMenuItem(title: "Green Border Around Screen",
@@ -252,6 +264,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleBorder() {
         showBorder.toggle()
         render()
+    }
+
+    @objc private func showAbout() {
+        let credits = NSMutableAttributedString()
+        let body: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: NSColor.labelColor,
+        ]
+        let center = NSMutableParagraphStyle()
+        center.alignment = .center
+        credits.append(NSAttributedString(
+            string: "A loud, can't-miss Caps Lock indicator for the macOS menu bar.\n\n"
+                + "Created by Lukáš Barczay\nBuilt with Claude by Anthropic\n\n", attributes: body))
+        var link = body
+        link[.link] = URL(string: "https://github.com/lolek/Shouty")!
+        credits.append(NSAttributedString(string: "github.com/lolek/Shouty", attributes: link))
+        credits.append(NSAttributedString(string: "\n\nFree and open source under the MIT License.", attributes: body))
+        credits.addAttribute(.paragraphStyle, value: center,
+                             range: NSRange(location: 0, length: credits.length))
+
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "Shouty",
+            .credits: credits,
+        ])
     }
 
     @objc private func chooseSoundPack(_ sender: NSMenuItem) {
