@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Shouty.app
+        run: |
+          chmod +x build.command
+          sed -i '' 's/^open build$//' build.command
+          ./build.command
+
+      - name: Zip
+        run: |
+          cd build
+          ditto -c -k --keepParent Shouty.app Shouty.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shouty
+          path: build/Shouty.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/Shouty.zip
