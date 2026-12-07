@@ -7,7 +7,7 @@ import ServiceManagement
 // MARK: - Screen border
 
 final class BorderView: NSView {
-    var color: NSColor = .systemRed
+    var color: NSColor = .systemGreen
     var lineWidth: CGFloat = 6
 
     override func draw(_ dirtyRect: NSRect) {
@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let defaults = UserDefaults.standard
 
     private var showBorder: Bool {
-        get { defaults.object(forKey: "showBorder") as? Bool ?? true }
+        get { defaults.object(forKey: "showBorder") as? Bool ?? false }
         set { defaults.set(newValue, forKey: "showBorder") }
     }
 
@@ -83,21 +83,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Red pill with white "⇪ CAPS" text.
+    /// Inverted icon: white ⇪ symbol on a green rounded square.
     private static func badgeImage() -> NSImage {
-        let text = "⇪ CAPS" as NSString
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 12, weight: .heavy),
-            .foregroundColor: NSColor.white,
-        ]
-        let ts = text.size(withAttributes: attrs)
-        let size = NSSize(width: ceil(ts.width) + 14, height: 18)
+        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
+        let symbol = NSImage(systemSymbolName: "capslock", accessibilityDescription: "Caps Lock on")?
+            .withSymbolConfiguration(config)
+        let size = NSSize(width: 24, height: 18)
         let img = NSImage(size: size, flipped: false) { rect in
-            NSColor.systemRed.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
-            text.draw(at: NSPoint(x: (rect.width - ts.width) / 2,
-                                  y: (rect.height - ts.height) / 2),
-                      withAttributes: attrs)
+            NSColor.systemGreen.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).fill()
+            if let symbol {
+                let s = symbol.size
+                symbol.draw(in: NSRect(x: (rect.width - s.width) / 2,
+                                       y: (rect.height - s.height) / 2,
+                                       width: s.width, height: s.height))
+            }
             return true
         }
         img.isTemplate = false
@@ -139,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(state)
         menu.addItem(.separator())
 
-        let border = NSMenuItem(title: "Red Border Around Screen",
+        let border = NSMenuItem(title: "Green Border Around Screen",
                                 action: #selector(toggleBorder), keyEquivalent: "")
         border.target = self
         border.state = showBorder ? .on : .off

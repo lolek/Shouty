@@ -4,7 +4,7 @@
 
 Typing in all caps is shouting. Shouty tells you when you're doing it by accident, so you never have to glance down at the keyboard LED again.
 
-- **Caps Lock on:** a bright red **⇪ CAPS** pill in the menu bar, plus an optional thin red border around every display. The border is click-through and also shows over full-screen apps.
+- **Caps Lock on:** the ⇪ icon turns into a green, inverted badge you can't miss. Optionally, a thin green border can frame every display too (click-through, also shows over full-screen apps).
 - **Caps Lock off:** just a subtle system ⇪ icon.
 - **No permissions needed.** No Accessibility, no Input Monitoring. Shouty reads the same system state that drives the keyboard LED.
 - Menu options: toggle the border, launch at login, quit.
