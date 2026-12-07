@@ -9,8 +9,8 @@ rm -rf build
 mkdir -p "$APP/Contents/MacOS"
 
 echo "Compiling…"
-swiftc -O -target arm64-apple-macos13.0  -o build/Shouty-arm64  Sources/main.swift
-swiftc -O -target x86_64-apple-macos13.0 -o build/Shouty-x86_64 Sources/main.swift
+swiftc -O -parse-as-library -target arm64-apple-macos13.0  -o build/Shouty-arm64  Sources/Shouty.swift
+swiftc -O -parse-as-library -target x86_64-apple-macos13.0 -o build/Shouty-x86_64 Sources/Shouty.swift
 lipo -create build/Shouty-arm64 build/Shouty-x86_64 -output "$APP/Contents/MacOS/Shouty"
 rm build/Shouty-arm64 build/Shouty-x86_64
 
