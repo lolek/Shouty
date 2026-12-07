@@ -27,11 +27,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var capsOn: Bool?
     private var borderWindows: [NSWindow] = []
     private let defaults = UserDefaults.standard
+    private let updater = Updater()
 
     private var showBorder: Bool {
         get { defaults.object(forKey: "showBorder") as? Bool ?? false }
         set { defaults.set(newValue, forKey: "showBorder") }
     }
+
+    private var playSounds: Bool {
+        get { defaults.object(forKey: "playSounds") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "playSounds") }
+    }
+
+    // System sounds: a bright "tink" when Caps Lock turns on, a soft "pop" when it turns off.
+    private let soundOn = NSSound(named: "Tink")
+    private let soundOff = NSSound(named: "Pop")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -52,6 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         RunLoop.main.add(t, forMode: .common)
         timer = t
         poll()
+
+        updater.start()
     }
 
     // MARK: Caps Lock state
@@ -59,9 +71,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func poll() {
         let on = CGEventSource.flagsState(.hidSystemState).contains(.maskAlphaShift)
         if on != capsOn {
+            let isChange = capsOn != nil // no sound for the initial state at launch
             capsOn = on
             render()
+            if isChange && playSounds { playSound(on: on) }
         }
+    }
+
+    private func playSound(on: Bool) {
+        guard let sound = on ? soundOn : soundOff else { return }
+        sound.stop()
+        sound.play()
     }
 
     private func render() {
@@ -146,11 +166,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         border.state = showBorder ? .on : .off
         menu.addItem(border)
 
+        let sounds = NSMenuItem(title: "Play Sounds",
+                                action: #selector(toggleSounds), keyEquivalent: "")
+        sounds.target = self
+        sounds.state = playSounds ? .on : .off
+        menu.addItem(sounds)
+
         let login = NSMenuItem(title: "Launch at Login",
                                action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
+
+        menu.addItem(.separator())
+
+        let check = NSMenuItem(title: "Check for Updates…",
+                               action: #selector(checkForUpdates), keyEquivalent: "")
+        check.target = self
+        menu.addItem(check)
+
+        let auto = NSMenuItem(title: "Automatically Check for Updates",
+                              action: #selector(toggleAutoUpdates), keyEquivalent: "")
+        auto.target = self
+        auto.state = updater.automaticChecks ? .on : .off
+        menu.addItem(auto)
+
+        let version = NSMenuItem(title: "Shouty \(updater.currentVersion)", action: nil, keyEquivalent: "")
+        version.isEnabled = false
+        menu.addItem(version)
 
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Shouty",
@@ -160,6 +203,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleBorder() {
         showBorder.toggle()
         render()
+    }
+
+    @objc private func toggleSounds() {
+        playSounds.toggle()
+        if playSounds { playSound(on: true) } // preview
+    }
+
+    @objc private func checkForUpdates() {
+        updater.check(userInitiated: true)
+    }
+
+    @objc private func toggleAutoUpdates() {
+        updater.automaticChecks.toggle()
     }
 
     @objc private func toggleLogin() {

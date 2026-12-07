@@ -7,12 +7,16 @@ Typing in all caps is shouting. Shouty tells you when you're doing it by acciden
 - **Caps Lock on:** the ⇪ icon turns into a green, inverted badge you can't miss. Optionally, a thin green border can frame every display too (click-through, also shows over full-screen apps).
 - **Caps Lock off:** just a subtle system ⇪ icon.
 - **No permissions needed.** No Accessibility, no Input Monitoring. Shouty reads the same system state that drives the keyboard LED.
-- Menu options: toggle the border, launch at login, quit.
+- **Sounds:** a short "tink" when Caps Lock turns on and a soft "pop" when it turns off.
+- **Automatic updates** straight from GitHub Releases (checks at launch and every 6 hours; install with one click).
+- Everything is switchable from the menu: border, sounds, launch at login, automatic update checks.
 - Tiny native Swift app (one source file). Universal binary (Apple Silicon and Intel), macOS 13 Ventura or later.
 
 ## Install
 
-Download `Shouty.zip` from [Releases](../../releases), unzip, and move **Shouty.app** to Applications.
+Download `Shouty.zip` from the [latest release](../../releases/latest), unzip, and move **Shouty.app** to Applications.
+
+Shouty is not notarized, so the first time you open it, right-click the app and choose **Open**. After that, updates install themselves.
 
 ## Build from source
 
