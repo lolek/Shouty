@@ -16,6 +16,7 @@ rm build/Shouty-arm64 build/Shouty-x86_64
 
 cp Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/Sounds "$APP/Contents/Resources/Sounds"
 codesign --force --sign - "$APP"
 
 echo

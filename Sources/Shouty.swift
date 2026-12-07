@@ -34,14 +34,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { defaults.set(newValue, forKey: "showBorder") }
     }
 
-    private var playSounds: Bool {
-        get { defaults.object(forKey: "playSounds") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "playSounds") }
+    // Sound packs: (id, menu title). The bundled ones live in Resources/Sounds/<id>-on|off.wav.
+    private static let soundPacks: [(id: String, title: String)] = [
+        ("whistle", "Slide Whistle"),
+        ("horn", "Air Horn & Sad Trombone"),
+        ("arcade", "Arcade Power-Up"),
+        ("boing", "Boing & Bloop"),
+        ("classic", "Classic (Tink & Pop)"),
+    ]
+    private static let defaultPack = "whistle"
+
+    private var soundPack: String {
+        get {
+            if let id = defaults.string(forKey: "soundPack") { return id }
+            // Migrate the v1.2 on/off switch.
+            if defaults.object(forKey: "playSounds") as? Bool == false { return "off" }
+            return Self.defaultPack
+        }
+        set {
+            defaults.set(newValue, forKey: "soundPack")
+            loadSounds()
+        }
     }
 
-    // System sounds: a bright "tink" when Caps Lock turns on, a soft "pop" when it turns off.
-    private let soundOn = NSSound(named: "Tink")
-    private let soundOff = NSSound(named: "Pop")
+    private var soundOn: NSSound?
+    private var soundOff: NSSound?
+
+    private func loadSounds() {
+        let id = soundPack
+        switch id {
+        case "off":
+            soundOn = nil; soundOff = nil
+        case "classic":
+            soundOn = NSSound(named: "Tink"); soundOff = NSSound(named: "Pop")
+        default:
+            func load(_ name: String) -> NSSound? {
+                guard let url = Bundle.main.url(forResource: name, withExtension: "wav",
+                                                subdirectory: "Sounds") else { return nil }
+                return NSSound(contentsOf: url, byReference: true)
+            }
+            soundOn = load("\(id)-on")
+            soundOff = load("\(id)-off")
+        }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -53,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
+        loadSounds()
         rebuildBorders()
 
         // Poll 10× per second — practically zero CPU cost.
@@ -74,14 +110,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let isChange = capsOn != nil // no sound for the initial state at launch
             capsOn = on
             render()
-            if isChange && playSounds { playSound(on: on) }
+            if isChange { playSound(on: on) }
         }
     }
 
     private func playSound(on: Bool) {
-        guard let sound = on ? soundOn : soundOff else { return }
-        sound.stop()
-        sound.play()
+        soundOn?.stop()
+        soundOff?.stop()
+        (on ? soundOn : soundOff)?.play()
     }
 
     private func render() {
@@ -166,11 +202,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         border.state = showBorder ? .on : .off
         menu.addItem(border)
 
-        let sounds = NSMenuItem(title: "Play Sounds",
-                                action: #selector(toggleSounds), keyEquivalent: "")
-        sounds.target = self
-        sounds.state = playSounds ? .on : .off
-        menu.addItem(sounds)
+        let soundItem = NSMenuItem(title: "Sound", action: nil, keyEquivalent: "")
+        let soundMenu = NSMenu()
+        let current = soundPack
+        let off = NSMenuItem(title: "Off", action: #selector(chooseSoundPack(_:)), keyEquivalent: "")
+        off.target = self
+        off.representedObject = "off"
+        off.state = current == "off" ? .on : .off
+        soundMenu.addItem(off)
+        soundMenu.addItem(.separator())
+        for pack in Self.soundPacks {
+            let item = NSMenuItem(title: pack.title, action: #selector(chooseSoundPack(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = pack.id
+            item.state = current == pack.id ? .on : .off
+            soundMenu.addItem(item)
+        }
+        soundItem.submenu = soundMenu
+        menu.addItem(soundItem)
 
         let login = NSMenuItem(title: "Launch at Login",
                                action: #selector(toggleLogin), keyEquivalent: "")
@@ -205,9 +254,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         render()
     }
 
-    @objc private func toggleSounds() {
-        playSounds.toggle()
-        if playSounds { playSound(on: true) } // preview
+    @objc private func chooseSoundPack(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        soundPack = id
+        // Preview: the "on" sound, then the "off" sound.
+        playSound(on: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+            self?.soundOff?.play()
+        }
     }
 
     @objc private func checkForUpdates() {
