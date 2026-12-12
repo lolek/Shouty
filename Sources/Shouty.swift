@@ -175,7 +175,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func animate(on: Bool) {
         guard animateIcon, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
               let button = statusItem.button else { return }
-        statusItem.length = IconAnimator.canvas.width + 4
         animator.play(on: on, in: button) { [weak self] in self?.render() }
     }
 
@@ -183,43 +182,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let button = statusItem.button else { return }
         let on = capsOn ?? false
         animator.stop()
-        statusItem.length = NSStatusItem.variableLength
         button.title = ""
-        if on {
-            button.image = Self.badgeImage()
-            button.toolTip = "Caps Lock is ON"
-        } else {
-            let img = NSImage(systemSymbolName: "capslock", accessibilityDescription: "Caps Lock off")
-            img?.isTemplate = true
-            button.image = img
-            button.toolTip = "Caps Lock is off"
-        }
+        button.image = IconAnimator.restingImage(on: on)
+        button.toolTip = on ? "Caps Lock is ON" : "Caps Lock is off"
         let showFrame = on && showBorder
         for w in borderWindows {
             if showFrame { w.orderFrontRegardless() } else { w.orderOut(nil) }
         }
-    }
-
-    /// Inverted icon: white ⇪ symbol on a green rounded square.
-    private static func badgeImage() -> NSImage {
-        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-        let symbol = NSImage(systemSymbolName: "capslock", accessibilityDescription: "Caps Lock on")?
-            .withSymbolConfiguration(config)
-        let size = NSSize(width: 24, height: 18)
-        let img = NSImage(size: size, flipped: false) { rect in
-            NSColor.systemGreen.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).fill()
-            if let symbol {
-                let s = symbol.size
-                symbol.draw(in: NSRect(x: (rect.width - s.width) / 2,
-                                       y: (rect.height - s.height) / 2,
-                                       width: s.width, height: s.height))
-            }
-            return true
-        }
-        img.isTemplate = false
-        return img
     }
 
     // MARK: Border (one transparent, click-through window per display)
@@ -268,7 +237,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         border.state = showBorder ? .on : .off
         menu.addItem(border)
 
-        let animation = NSMenuItem(title: "Funny Icon Animation",
+        let animation = NSMenuItem(title: "Animate Icon",
                                    action: #selector(toggleAnimation), keyEquivalent: "")
         animation.target = self
         animation.state = animateIcon ? .on : .off

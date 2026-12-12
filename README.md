@@ -8,7 +8,7 @@ Typing in all caps is shouting. Shouty tells you when you're doing it by acciden
 
 - **Caps Lock on:** the ⇪ icon turns into a green, inverted badge you can't miss. Optionally, a thin green border can frame every display too (click-through, also shows over full-screen apps).
 - **Caps Lock off:** just a subtle system ⇪ icon.
-- **Slapstick icon animation:** turning Caps Lock on makes the badge crouch, leap and scream `!!`; turning it off sends it flying like a deflating balloon until it flops down for a nap. Can be switched off, and respects the macOS *Reduce motion* setting.
+- **Geometric icon animation:** turning Caps Lock on opens a green line that fills up into the badge, finished with a glint of light; turning it off drains it back down and the plain ⇪ rises in. The icon keeps the same width, so nothing in the menu bar shifts. Can be switched off (*Animate Icon*), and respects the macOS *Reduce motion* setting.
 - **Sound volume** (*Sound → Volume*, 10–100 %), on top of the system volume.
 - **Pick where the sounds play:** speakers, headphones, a display or any other output device (*Sound → Play Through*), independent of the system default.
 - **No permissions needed.** No Accessibility, no Input Monitoring. Shouty reads the same system state that drives the keyboard LED.
