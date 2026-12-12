@@ -9,6 +9,7 @@ Typing in all caps is shouting. Shouty tells you when you're doing it by acciden
 - **Caps Lock on:** the ⇪ icon turns into a green, inverted badge you can't miss. Optionally, a thin green border can frame every display too (click-through, also shows over full-screen apps).
 - **Caps Lock off:** just a subtle system ⇪ icon.
 - **Slapstick icon animation:** turning Caps Lock on makes the badge crouch, leap and scream `!!`; turning it off sends it flying like a deflating balloon until it flops down for a nap. Can be switched off, and respects the macOS *Reduce motion* setting.
+- **Sound volume** (*Sound → Volume*, 10–100 %), on top of the system volume.
 - **Pick where the sounds play:** speakers, headphones, a display or any other output device (*Sound → Play Through*), independent of the system default.
 - **No permissions needed.** No Accessibility, no Input Monitoring. Shouty reads the same system state that drives the keyboard LED.
 - **Funny sounds** when Caps Lock turns on and off. Pick a pack in the menu:
@@ -21,7 +22,7 @@ Typing in all caps is shouting. Shouty tells you when you're doing it by acciden
 
   All sounds are synthesized from scratch by [`tools/make_sounds.py`](tools/make_sounds.py), so they're original and MIT-licensed like the rest of Shouty.
 - **Automatic updates** straight from GitHub Releases (checks at launch and every 6 hours; install with one click).
-- Everything is switchable from the menu: border, icon animation, sound pack, output device, launch at login, automatic update checks.
+- Everything is switchable from the menu: border, icon animation, sound pack, volume, output device, launch at login, automatic update checks.
 - Tiny native Swift app (a few source files). Universal binary (Apple Silicon and Intel), macOS 13 Ventura or later.
 
 ## Install

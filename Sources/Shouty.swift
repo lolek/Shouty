@@ -40,6 +40,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { defaults.set(newValue, forKey: "animateIcon") }
     }
 
+    private static let volumes: [(value: Float, title: String)] = [
+        (0.1, "10%"), (0.25, "25%"), (0.5, "50%"), (0.75, "75%"), (1, "100%"),
+    ]
+
+    /// Volume of Shouty's sounds, 0…1 (on top of the system volume).
+    private var soundVolume: Float {
+        get { defaults.object(forKey: "soundVolume") as? Float ?? 1 }
+        set { defaults.set(newValue, forKey: "soundVolume") }
+    }
+
     /// UID of the chosen output device; nil follows the system default.
     private var outputDevice: String? {
         get { defaults.string(forKey: "outputDevice") }
@@ -145,6 +155,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let device = connectedOutputDevice(in: AudioOutput.devices())
         soundOn?.playbackDeviceIdentifier = device
         soundOff?.playbackDeviceIdentifier = device
+        soundOn?.volume = soundVolume
+        soundOff?.volume = soundVolume
         (on ? soundOn : soundOff)?.play()
     }
 
@@ -279,6 +291,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             soundMenu.addItem(item)
         }
         soundMenu.addItem(.separator())
+        let volumeHeader = NSMenuItem(title: "Volume", action: nil, keyEquivalent: "")
+        volumeHeader.isEnabled = false
+        soundMenu.addItem(volumeHeader)
+        let volume = soundVolume
+        for level in Self.volumes {
+            let item = NSMenuItem(title: level.title,
+                                  action: #selector(chooseVolume(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = level.value
+            item.state = abs(volume - level.value) < 0.01 ? .on : .off
+            item.indentationLevel = 1
+            soundMenu.addItem(item)
+        }
+
+        soundMenu.addItem(.separator())
         let header = NSMenuItem(title: "Play Through", action: nil, keyEquivalent: "")
         header.isEnabled = false
         soundMenu.addItem(header)
@@ -364,6 +391,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func chooseOutputDevice(_ sender: NSMenuItem) {
         outputDevice = sender.representedObject as? String
+        previewSounds()
+    }
+
+    @objc private func chooseVolume(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? Float else { return }
+        soundVolume = value
         previewSounds()
     }
 
