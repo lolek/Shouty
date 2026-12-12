@@ -1,4 +1,4 @@
-// Shouty — a loud, can't-miss Caps Lock indicator for the macOS menu bar.
+// LolCaps — a loud, can't-miss Caps Lock indicator for the macOS menu bar.
 // Needs no permissions: the state is read from CGEventSource (the same source that drives the keyboard LED).
 
 import AppKit
@@ -40,11 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { defaults.set(newValue, forKey: "animateIcon") }
     }
 
-    private static let volumes: [(value: Float, title: String)] = [
-        (0.1, "10%"), (0.25, "25%"), (0.5, "50%"), (0.75, "75%"), (1, "100%"),
-    ]
-
-    /// Volume of Shouty's sounds, 0…1 (on top of the system volume).
+    /// Volume of LolCaps's sounds, 0…1 (on top of the system volume).
     private var soundVolume: Float {
         get { defaults.object(forKey: "soundVolume") as? Float ?? 1 }
         set { defaults.set(newValue, forKey: "soundVolume") }
@@ -141,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             capsOn = on
             render()
             stateMenuItem?.title = stateTitle // keeps an open menu in sync
+            stateMenuItem?.image = Self.menuSymbol(on ? "capslock.fill" : "capslock")
             if isChange {
                 playSound(on: on)
                 animate(on: on)
@@ -220,64 +217,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let about = NSMenuItem(title: "About Shouty", action: #selector(showAbout), keyEquivalent: "")
-        about.target = self
-        menu.addItem(about)
+        func item(_ title: String, _ symbol: String?, _ action: Selector?, key: String = "") -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.target = action == nil ? nil : self
+            if let symbol { item.image = Self.menuSymbol(symbol) }
+            return item
+        }
+
+        menu.addItem(item("About LolCaps", "info.circle", #selector(showAbout)))
         menu.addItem(.separator())
 
-        let state = NSMenuItem(title: stateTitle, action: nil, keyEquivalent: "")
+        let on = capsOn ?? false
+        let state = item(stateTitle, on ? "capslock.fill" : "capslock", nil)
         state.isEnabled = false
         menu.addItem(state)
         stateMenuItem = state
         menu.addItem(.separator())
 
-        let border = NSMenuItem(title: "Green Border Around Screen",
-                                action: #selector(toggleBorder), keyEquivalent: "")
-        border.target = self
+        let border = item("Green Border Around Screen", "rectangle.dashed", #selector(toggleBorder))
         border.state = showBorder ? .on : .off
         menu.addItem(border)
 
-        let animation = NSMenuItem(title: "Animate Icon",
-                                   action: #selector(toggleAnimation), keyEquivalent: "")
-        animation.target = self
+        let animation = item("Animate Icon", "sparkles", #selector(toggleAnimation))
         animation.state = animateIcon ? .on : .off
         menu.addItem(animation)
 
-        let soundItem = NSMenuItem(title: "Sound", action: nil, keyEquivalent: "")
-        let soundMenu = NSMenu()
+        let soundItem = item("Sound", soundPack == "off" ? "speaker.slash" : "speaker.wave.2", nil)
+        soundItem.submenu = soundMenu()
+        menu.addItem(soundItem)
+
+        let login = item("Launch at Login", "power", #selector(toggleLogin))
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(login)
+
+        menu.addItem(.separator())
+
+        menu.addItem(item("Check for Updates…", "arrow.triangle.2.circlepath", #selector(checkForUpdates)))
+        let auto = item("Automatically Check for Updates", "clock.arrow.circlepath", #selector(toggleAutoUpdates))
+        auto.state = updater.automaticChecks ? .on : .off
+        menu.addItem(auto)
+
+        menu.addItem(.separator())
+        let quit = item("Quit LolCaps", "xmark.circle", #selector(NSApplication.terminate(_:)), key: "q")
+        quit.target = nil
+        menu.addItem(quit)
+    }
+
+    private func soundMenu() -> NSMenu {
+        let menu = NSMenu()
         let current = soundPack
         let off = NSMenuItem(title: "Off", action: #selector(chooseSoundPack(_:)), keyEquivalent: "")
         off.target = self
         off.representedObject = "off"
         off.state = current == "off" ? .on : .off
-        soundMenu.addItem(off)
-        soundMenu.addItem(.separator())
+        menu.addItem(off)
+        menu.addItem(.separator())
         for pack in Self.soundPacks {
             let item = NSMenuItem(title: pack.title, action: #selector(chooseSoundPack(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = pack.id
             item.state = current == pack.id ? .on : .off
-            soundMenu.addItem(item)
-        }
-        soundMenu.addItem(.separator())
-        let volumeHeader = NSMenuItem(title: "Volume", action: nil, keyEquivalent: "")
-        volumeHeader.isEnabled = false
-        soundMenu.addItem(volumeHeader)
-        let volume = soundVolume
-        for level in Self.volumes {
-            let item = NSMenuItem(title: level.title,
-                                  action: #selector(chooseVolume(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = level.value
-            item.state = abs(volume - level.value) < 0.01 ? .on : .off
-            item.indentationLevel = 1
-            soundMenu.addItem(item)
+            menu.addItem(item)
         }
 
-        soundMenu.addItem(.separator())
+        menu.addItem(.separator())
+        let volumeHeader = NSMenuItem(title: "Volume", action: nil, keyEquivalent: "")
+        volumeHeader.isEnabled = false
+        menu.addItem(volumeHeader)
+        let slider = NSMenuItem()
+        slider.view = VolumeSliderView(value: soundVolume) { [weak self] value, finished in
+            self?.soundVolume = value
+            if finished { self?.previewSounds() }
+        }
+        menu.addItem(slider)
+
+        menu.addItem(.separator())
         let header = NSMenuItem(title: "Play Through", action: nil, keyEquivalent: "")
         header.isEnabled = false
-        soundMenu.addItem(header)
+        menu.addItem(header)
         let devices = AudioOutput.devices()
         let selected = connectedOutputDevice(in: devices)
         let choices: [(uid: String?, name: String)] =
@@ -289,37 +306,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.representedObject = choice.uid
             item.state = selected == choice.uid ? .on : .off
             item.indentationLevel = 1
-            soundMenu.addItem(item)
+            menu.addItem(item)
         }
-        soundItem.submenu = soundMenu
-        menu.addItem(soundItem)
+        return menu
+    }
 
-        let login = NSMenuItem(title: "Launch at Login",
-                               action: #selector(toggleLogin), keyEquivalent: "")
-        login.target = self
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
-
-        menu.addItem(.separator())
-
-        let check = NSMenuItem(title: "Check for Updates…",
-                               action: #selector(checkForUpdates), keyEquivalent: "")
-        check.target = self
-        menu.addItem(check)
-
-        let auto = NSMenuItem(title: "Automatically Check for Updates",
-                              action: #selector(toggleAutoUpdates), keyEquivalent: "")
-        auto.target = self
-        auto.state = updater.automaticChecks ? .on : .off
-        menu.addItem(auto)
-
-        let version = NSMenuItem(title: "Shouty \(updater.currentVersion)", action: nil, keyEquivalent: "")
-        version.isEnabled = false
-        menu.addItem(version)
-
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Shouty",
-                                action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+    private static func menuSymbol(_ name: String) -> NSImage? {
+        let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)
+        img?.isTemplate = true
+        return img
     }
 
     @objc private func toggleBorder() {
@@ -327,29 +322,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         render()
     }
 
-    @objc private func showAbout() {
-        let credits = NSMutableAttributedString()
-        let body: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 11),
-            .foregroundColor: NSColor.labelColor,
-        ]
-        let center = NSMutableParagraphStyle()
-        center.alignment = .center
-        credits.append(NSAttributedString(
-            string: "A loud, can't-miss Caps Lock indicator for the macOS menu bar.\n\n"
-                + "Created by Lukáš Barczay\nBuilt with Claude by Anthropic\n\n", attributes: body))
-        var link = body
-        link[.link] = URL(string: "https://github.com/lolek/Shouty")!
-        credits.append(NSAttributedString(string: "github.com/lolek/Shouty", attributes: link))
-        credits.append(NSAttributedString(string: "\n\nFree and open source under the MIT License.", attributes: body))
-        credits.addAttribute(.paragraphStyle, value: center,
-                             range: NSRange(location: 0, length: credits.length))
+    private var aboutWindow: AboutWindowController?
 
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "Shouty",
-            .credits: credits,
-        ])
+    @objc private func showAbout() {
+        if aboutWindow == nil {
+            aboutWindow = AboutWindowController(version: updater.currentVersion) { [weak self] in
+                self?.checkForUpdates()
+            }
+        }
+        aboutWindow?.show()
     }
 
     @objc private func chooseSoundPack(_ sender: NSMenuItem) {
@@ -360,12 +341,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func chooseOutputDevice(_ sender: NSMenuItem) {
         outputDevice = sender.representedObject as? String
-        previewSounds()
-    }
-
-    @objc private func chooseVolume(_ sender: NSMenuItem) {
-        guard let value = sender.representedObject as? Float else { return }
-        soundVolume = value
         previewSounds()
     }
 
@@ -393,7 +368,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch {
             let alert = NSAlert()
             alert.messageText = "Couldn't change Launch at Login"
-            alert.informativeText = "Move Shouty.app to your Applications folder and try again.\n\n\(error.localizedDescription)"
+            alert.informativeText = "Move LolCaps to your Applications folder and try again.\n\n\(error.localizedDescription)"
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
         }
@@ -403,7 +378,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 // MARK: - Entry point
 
 @main
-struct ShoutyMain {
+struct LolCapsMain {
     @MainActor
     static func main() {
         let app = NSApplication.shared

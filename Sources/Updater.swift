@@ -1,15 +1,18 @@
 // Updater — lightweight self-updater backed by GitHub Releases.
 //
 // Checks https://api.github.com/repos/<repo>/releases/latest, compares the tag (e.g. "v1.2")
-// with CFBundleShortVersionString and, if newer, offers to download the release's Shouty.zip,
+// with CFBundleShortVersionString and, if newer, offers to download the release's LolCaps.zip,
 // verify it, swap it in place of the running app and relaunch.
 
 import AppKit
 
 @MainActor
 final class Updater: NSObject {
-    static let repo = "lolek/Shouty"
-    static let assetName = "Shouty.zip"
+    // The app was called Shouty until 1.5.2. GitHub redirects the old repo name, and every release
+    // also carries Shouty.zip (containing Shouty.app) so that old versions can still update.
+    // The bundle ID stays "cz.lolek.Shouty": it keeps users' settings and Launch at Login.
+    static let repo = "lolek/LolCaps"
+    static let assetNames = ["LolCaps.zip", "Shouty.zip"]
     static let bundleID = "cz.lolek.Shouty"
     private static let checkInterval: TimeInterval = 6 * 60 * 60
 
@@ -92,11 +95,12 @@ final class Updater: NSObject {
                 let latest = Self.normalize(release.tag_name)
                 guard !release.draft, !release.prerelease,
                       Self.isVersion(latest, newerThan: currentVersion),
-                      let asset = release.assets.first(where: { $0.name == Self.assetName })
+                      let asset = Self.assetNames.lazy
+                          .compactMap({ name in release.assets.first { $0.name == name } }).first
                 else {
                     if userInitiated {
                         showInfo("You're up to date",
-                                 "Shouty \(currentVersion) is the newest version available.")
+                                 "LolCaps \(currentVersion) is the newest version available.")
                     }
                     return
                 }
@@ -113,7 +117,7 @@ final class Updater: NSObject {
     private func fetchLatestRelease() async throws -> Release {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repo)/releases/latest")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Shouty/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("LolCaps/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await URLSession.shared.data(for: request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -125,7 +129,7 @@ final class Updater: NSObject {
 
     private func offerUpdate(version: String, notes: String, url: URL) async {
         let alert = NSAlert()
-        alert.messageText = "Shouty \(version) is available"
+        alert.messageText = "LolCaps \(version) is available"
         var text = "You have version \(currentVersion)."
         let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { text += "\n\n" + String(trimmed.prefix(600)) }
@@ -155,17 +159,19 @@ final class Updater: NSObject {
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else { throw UpdateError.badResponse(code) }
 
-        let work = fm.temporaryDirectory.appendingPathComponent("ShoutyUpdate-\(UUID().uuidString)")
+        let work = fm.temporaryDirectory.appendingPathComponent("LolCapsUpdate-\(UUID().uuidString)")
         try fm.createDirectory(at: work, withIntermediateDirectories: true)
-        let zip = work.appendingPathComponent(Self.assetName)
+        let zip = work.appendingPathComponent("update.zip")
         try fm.moveItem(at: downloaded, to: zip)
 
         guard Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, work.path]) == 0 else {
             throw UpdateError.invalidUpdate("could not unzip the archive.")
         }
-        let newApp = work.appendingPathComponent("Shouty.app")
-        guard let bundle = Bundle(url: newApp), bundle.bundleIdentifier == Self.bundleID else {
-            throw UpdateError.invalidUpdate("Shouty.app not found in the archive.")
+        let apps = (try? fm.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? []
+        guard let newApp = apps.first(where: {
+            $0.pathExtension == "app" && Bundle(url: $0)?.bundleIdentifier == Self.bundleID
+        }) else {
+            throw UpdateError.invalidUpdate("the app was not found in the archive.")
         }
         guard Self.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", newApp.path]) == 0 else {
             throw UpdateError.invalidUpdate("code signature check failed.")

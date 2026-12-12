@@ -17,25 +17,35 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Build Shouty.app
+      - name: Build LolCaps.app
         run: |
           chmod +x build.command
           sed -i '' 's/^open build$//' build.command
           ./build.command
 
+      # LolCaps was called Shouty up to 1.5.2. Those versions update only from an asset named
+      # Shouty.zip that contains Shouty.app, so every release ships the same app under both names.
       - name: Zip
         run: |
           cd build
-          ditto -c -k --keepParent Shouty.app Shouty.zip
+          ditto -c -k --keepParent LolCaps.app LolCaps.zip
+          mkdir legacy
+          ditto LolCaps.app legacy/Shouty.app
+          codesign --verify --deep --strict legacy/Shouty.app
+          (cd legacy && ditto -c -k --keepParent Shouty.app ../Shouty.zip)
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Shouty
-          path: build/Shouty.zip
+          name: LolCaps
+          path: |
+            build/LolCaps.zip
+            build/Shouty.zip
 
       - name: Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: build/Shouty.zip
+          files: |
+            build/LolCaps.zip
+            build/Shouty.zip
