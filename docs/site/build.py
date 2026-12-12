@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds the help.lolek.cz pages (home + Shouty) from the Mbox landing's design system.
+"""Builds the help.lolek.cz pages (home + LolCaps) from the Mbox landing's design system.
 
-Output: home.html, shouty.html — each a self-contained Custom HTML block.
+Output: home.html, lolcaps.html — each a self-contained Custom HTML block.
 Media URLs are filled from media.json ({"icon": url, "whistle-on": url, ...}) when present.
 """
 import json
@@ -14,9 +14,9 @@ reveal = (D / "reveal.js").read_text()
 media = json.loads((D / "media.json").read_text()) if (D / "media.json").exists() else {}
 
 MBOX_IMG = "https://help.lolek.cz/wp-content/uploads/2026/12/mbox-front.jpg"
-ICON = media.get("icon", "https://raw.githubusercontent.com/lolek/Shouty/main/Resources/AppIcon.png")
-SHOUTY_DL = "https://github.com/lolek/Shouty/releases/latest/download/Shouty.zip"
-SHOUTY_GH = "https://github.com/lolek/Shouty"
+ICON = media.get("icon", "https://raw.githubusercontent.com/lolek/LolCaps/main/Resources/AppIcon.png")
+SHOUTY_DL = "https://github.com/lolek/LolCaps/releases/latest/download/LolCaps.zip"
+SHOUTY_GH = "https://github.com/lolek/LolCaps"
 MBOX_DL = "https://github.com/lolek/digidesign-mbox-driver/releases/download/v1.0.0/MboxDriver-1.0.0.pkg"
 MBOX_GH = "https://github.com/lolek/digidesign-mbox-driver"
 
@@ -27,7 +27,7 @@ PACKS = [("whistle", "Slide Whistle", "fiiiuup! / fiuuuu…", "default"),
 
 
 def snd(name):
-    return media.get(name, f"https://raw.githubusercontent.com/lolek/Shouty/main/Resources/Sounds/{name}.wav")
+    return media.get(name, f"https://raw.githubusercontent.com/lolek/LolCaps/main/Resources/Sounds/{name}.wav")
 
 
 EXTRA_CSS = """
@@ -108,7 +108,7 @@ FOOTER = ('<footer><div class="wrap">\n  <span>© 2026 Lolek · Free &amp; open 
           '<a href="https://github.com/lolek">github.com/lolek</a></span>\n  <span>{extra}</span>\n</div></footer>')
 
 # ---------------------------------------------------------------- HOME
-home_body = topbar("/", "LOLEK'S MAC TOOLS", [("Mbox Driver", "/mbox-driver/"), ("Shouty", "/shouty/"), ("GitHub", "https://github.com/lolek")]) + f"""
+home_body = topbar("/", "LOLEK'S MAC TOOLS", [("Mbox Driver", "/mbox-driver/"), ("LolCaps", "/lolcaps/"), ("GitHub", "https://github.com/lolek")]) + f"""
 <section class="hero" id="top" style="padding-bottom:40px"><div class="wrap" style="grid-template-columns:1fr">
   <div>
     <span class="eyebrow rv">Free <b>·</b> Open source <b>·</b> Native</span>
@@ -127,13 +127,13 @@ home_body = topbar("/", "LOLEK'S MAC TOOLS", [("Mbox Driver", "/mbox-driver/"), 
       <div class="chips"><span>2 in / 2 out</span><span>24-bit · 48 kHz</span><span>No kernel extensions</span></div>
       <span class="more">Explore Mbox Driver <span>→</span></span>
     </a>
-    <a class="tile green rv d1" href="/shouty/">
-      <div class="art"><img src="{ICON}" alt="Shouty icon" width="190" height="190"></div>
+    <a class="tile green rv d1" href="/lolcaps/">
+      <div class="art"><img src="{ICON}" alt="LolCaps icon" width="190" height="190"></div>
       <div class="kind">Menu bar app · macOS 13+</div>
-      <h3>Shouty</h3>
+      <h3>LolCaps</h3>
       <p>A can't-miss Caps Lock indicator for the menu bar — with silly sounds. Stop glancing down at the keyboard LED. STOP SHOUTING BY ACCIDENT.</p>
       <div class="chips"><span>Green ⇪ badge</span><span>Sound packs</span><span>Auto-updates</span></div>
-      <span class="more">Explore Shouty <span>→</span></span>
+      <span class="more">Explore LolCaps <span>→</span></span>
     </a>
   </div>
 </div></section>
@@ -156,12 +156,12 @@ pack_cards = "".join(f"""
       <div class="play"><button data-src="{snd(k + '-on')}">▶ On</button><button data-src="{snd(k + '-off')}">▶ Off</button></div>
     </div>""" for i, (k, t, w, d) in enumerate(PACKS))
 
-shouty_body = topbar("/", "SHOUTY <small>by Lolek's Mac Tools</small>", [("Try it", "#top"), ("Sounds", "#sounds"), ("Install", "#install"), ("FAQ", "#faq"), ("All tools", "/"), ("GitHub", SHOUTY_GH)]) + f"""
+shouty_body = topbar("/", "LOLCAPS <small>by Lolek's Mac Tools</small>", [("Try it", "#top"), ("Sounds", "#sounds"), ("Install", "#install"), ("FAQ", "#faq"), ("All tools", "/"), ("GitHub", SHOUTY_GH)]) + f"""
 <section class="hero" id="top"><div class="wrap">
   <div>
     <span class="eyebrow rv">Caps Lock indicator <b>·</b> macOS menu bar</span>
     <h1 class="rv d1">STOP<br><em>SHOUTING.</em></h1>
-    <p class="lead rv d2">Shouty puts a big green ⇪ badge in your menu bar the moment Caps Lock turns on — and plays a silly sound so you notice even when you're not looking. No more glancing down at a tiny keyboard LED.</p>
+    <p class="lead rv d2">LolCaps puts a big green ⇪ badge in your menu bar the moment Caps Lock turns on — and plays a silly sound so you notice even when you're not looking. No more glancing down at a tiny keyboard LED.</p>
     <div class="cta rv d3">
       <a class="btn primary" href="{SHOUTY_DL}">Download for macOS</a>
       <a class="btn ghost" href="{SHOUTY_GH}">View on GitHub</a>
@@ -173,9 +173,9 @@ shouty_body = topbar("/", "SHOUTY <small>by Lolek's Mac Tools</small>", [("Try i
       <div class="bar"><span class="dim">Wi-Fi</span><span class="dim">100%</span><span class="capsicon" id="shicon">{CAPS_SVG}</span><span>Mon 9:41</span></div>
       <div class="desk">
         <div>
-          <img src="{ICON}" alt="Shouty icon" width="96" height="96">
+          <img src="{ICON}" alt="LolCaps icon" width="96" height="96">
           <div class="say" id="shsay">Press <kbd>⇪ caps lock</kbd></div>
-          <div class="sub" id="shsub">Try it right here — this page reacts like Shouty does.</div>
+          <div class="sub" id="shsub">Try it right here — this page reacts like LolCaps does.</div>
           <button class="demo-btn" id="shtoggle" type="button">No keyboard? Tap to toggle</button>
         </div>
       </div>
@@ -191,16 +191,16 @@ shouty_body = topbar("/", "SHOUTY <small>by Lolek's Mac Tools</small>", [("Try i
 </div></div>
 
 <section class="s" id="sounds"><div class="wrap">
-  <div class="sh rv"><div><div class="n">01 / SOUNDS</div><h2>Pick your noise.</h2></div><p>Every sound is synthesized from scratch for Shouty — original and free. Switch packs (or turn sound off) from the menu.</p></div>
+  <div class="sh rv"><div><div class="n">01 / SOUNDS</div><h2>Pick your noise.</h2></div><p>Every sound is synthesized from scratch for LolCaps — original and free. Switch packs (or turn sound off) from the menu.</p></div>
   <div class="packs">{pack_cards}
   </div>
 </div></section>
 
 <section class="s" id="install" style="padding-top:20px"><div class="wrap">
-  <div class="sh rv"><div><div class="n">02 / INSTALL</div><h2>Three steps.</h2></div><p>One-time setup. After that Shouty keeps itself up to date.</p></div>
+  <div class="sh rv"><div><div class="n">02 / INSTALL</div><h2>Three steps.</h2></div><p>One-time setup. After that LolCaps keeps itself up to date.</p></div>
   <div class="steps" style="grid-template-columns:repeat(3,1fr)">
-    <div class="card rv"><div class="i">01</div><h3>Download</h3><p>Get <code>Shouty.zip</code> from the latest release and unzip it.</p></div>
-    <div class="card rv d1"><div class="i">02</div><h3>Move &amp; open</h3><p>Drag <b>Shouty.app</b> to Applications. The first time, right-click it and choose <b>Open</b> — Shouty isn't notarized by Apple.</p></div>
+    <div class="card rv"><div class="i">01</div><h3>Download</h3><p>Get <code>LolCaps.zip</code> from the latest release and unzip it.</p></div>
+    <div class="card rv d1"><div class="i">02</div><h3>Move &amp; open</h3><p>Drag <b>LolCaps.app</b> to Applications. The first time, right-click it and choose <b>Open</b> — LolCaps isn't notarized by Apple.</p></div>
     <div class="card rv d2"><div class="i">03</div><h3>Make it yours</h3><p>Click the ⇪ icon in the menu bar: pick a sound pack, turn on <b>Launch at Login</b>, optionally add a green screen border.</p></div>
   </div>
 </div></section>
@@ -208,11 +208,12 @@ shouty_body = topbar("/", "SHOUTY <small>by Lolek's Mac Tools</small>", [("Try i
 <section class="s" id="faq" style="padding-top:20px"><div class="wrap">
   <div class="sh rv"><div><div class="n">03 / FAQ</div><h2>Questions.</h2></div></div>
   <div class="faq">
-    <details class="rv"><summary>Why does Shouty need no permissions?</summary><p>It reads the Caps Lock state the same way the keyboard LED does. It never sees what you type, so macOS doesn't need to ask for Accessibility or Input Monitoring access.</p></details>
+    <details class="rv"><summary>Why does LolCaps need no permissions?</summary><p>It reads the Caps Lock state the same way the keyboard LED does. It never sees what you type, so macOS doesn't need to ask for Accessibility or Input Monitoring access.</p></details>
     <details class="rv"><summary>Can I turn the sounds off?</summary><p>Yes. Menu bar icon › <b>Sound</b> › <b>Off</b>. You can also choose the quiet <b>Classic</b> pack with the system's Tink and Pop.</p></details>
-    <details class="rv"><summary>How do updates work?</summary><p>Shouty checks GitHub Releases at launch and every six hours. When there's a new version it asks first, then downloads, verifies and relaunches itself. You can switch automatic checks off in the menu.</p></details>
-    <details class="rv"><summary>macOS says it can't check the app for malicious software.</summary><p>That's because Shouty isn't notarized by Apple. Right-click the app › <b>Open</b> › <b>Open</b>, once. The full source code is on GitHub if you'd like to check it — or build it yourself with <code>build.command</code>.</p></details>
-    <details class="rv"><summary>How do I uninstall it?</summary><p>Quit Shouty from its menu and move <b>Shouty.app</b> to the Trash.</p></details>
+    <details class="rv"><summary>How do updates work?</summary><p>LolCaps checks GitHub Releases at launch and every six hours. When there's a new version it asks first, then downloads, verifies and relaunches itself. You can switch automatic checks off in the menu.</p></details>
+    <details class="rv"><summary>macOS says it can't check the app for malicious software.</summary><p>That's because LolCaps isn't notarized by Apple. Right-click the app › <b>Open</b> › <b>Open</b>, once. The full source code is on GitHub if you'd like to check it — or build it yourself with <code>build.command</code>.</p></details>
+    <details class="rv"><summary>Wasn't this called Shouty?</summary><p>Yes — LolCaps was called Shouty up to version 1.5.2. If you have Shouty, just choose <b>Check for Updates…</b> in its menu: it updates to LolCaps and keeps your settings. The app in Applications keeps its old file name, Shouty.app.</p></details>
+    <details class="rv"><summary>How do I uninstall it?</summary><p>Quit LolCaps from its menu and move <b>LolCaps.app</b> to the Trash.</p></details>
   </div>
 </div></section>
 
@@ -220,7 +221,7 @@ shouty_body = topbar("/", "SHOUTY <small>by Lolek's Mac Tools</small>", [("Try i
   <h2>Never SHOUT by accident again.</h2>
   <p>Free, tiny, open source. Takes ten seconds to install.</p>
   <div class="cta">
-    <a class="btn primary" href="{SHOUTY_DL}">Download Shouty</a>
+    <a class="btn primary" href="{SHOUTY_DL}">Download LolCaps</a>
     <a class="btn ghost" href="{SHOUTY_GH}/issues">Report a problem</a>
   </div>
 </div>
@@ -233,7 +234,7 @@ shouty_body = topbar("/", "SHOUTY <small>by Lolek's Mac Tools</small>", [("Try i
     if(v===on)return; on=v;
     demo.classList.toggle('on',on); icon.classList.toggle('on',on);
     say.innerHTML=on?'CAPS LOCK IS ON':'Press <kbd>⇪ caps lock</kbd>';
-    sub.textContent=on?'See the green badge up there? That\\'s Shouty.':'Try it right here — this page reacts like Shouty does.';
+    sub.textContent=on?'See the green badge up there? That\\'s LolCaps.':'Try it right here — this page reacts like LolCaps does.';
     if(sound){{var a=on?audio.on:audio.off;try{{a.currentTime=0;a.play();}}catch(e){{}}}}
   }}
   function sync(e){{if(e&&e.getModifierState)set(e.getModifierState('CapsLock'),true);}}
@@ -253,5 +254,5 @@ shouty_body = topbar("/", "SHOUTY <small>by Lolek's Mac Tools</small>", [("Try i
 </script>"""
 
 (D / "home.html").write_text(page(home_body))
-(D / "shouty.html").write_text(page(shouty_body, "green"))
-print("ok", len((D / "home.html").read_text()), len((D / "shouty.html").read_text()))
+(D / "lolcaps.html").write_text(page(shouty_body, "green"))
+print("ok", len((D / "home.html").read_text()), len((D / "lolcaps.html").read_text()))
