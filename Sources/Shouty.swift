@@ -28,10 +28,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var borderWindows: [NSWindow] = []
     private let defaults = UserDefaults.standard
     private let updater = Updater()
+    private let animator = IconAnimator()
 
     private var showBorder: Bool {
         get { defaults.object(forKey: "showBorder") as? Bool ?? false }
         set { defaults.set(newValue, forKey: "showBorder") }
+    }
+
+    private var animateIcon: Bool {
+        get { defaults.object(forKey: "animateIcon") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "animateIcon") }
+    }
+
+    /// UID of the chosen output device; nil follows the system default.
+    private var outputDevice: String? {
+        get { defaults.string(forKey: "outputDevice") }
+        set { defaults.set(newValue, forKey: "outputDevice") }
     }
 
     // Sound packs: (id, menu title). The bundled ones live in Resources/Sounds/<id>-on|off.wav.
@@ -72,7 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "off":
             soundOn = nil; soundOff = nil
         case "classic":
-            soundOn = NSSound(named: "Tink"); soundOff = NSSound(named: "Pop")
+            // Copies, so choosing an output device doesn't touch the shared system sounds.
+            soundOn = NSSound(named: "Tink")?.copy() as? NSSound
+            soundOff = NSSound(named: "Pop")?.copy() as? NSSound
         default:
             func load(_ name: String) -> NSSound? {
                 guard let url = Bundle.main.url(forResource: name, withExtension: "wav",
@@ -117,19 +131,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             capsOn = on
             render()
             stateMenuItem?.title = stateTitle // keeps an open menu in sync
-            if isChange { playSound(on: on) }
+            if isChange {
+                playSound(on: on)
+                animate(on: on)
+            }
         }
     }
 
     private func playSound(on: Bool) {
         soundOn?.stop()
         soundOff?.stop()
+        // Resolved on every play: if the chosen device is unplugged, use the default one.
+        let device = connectedOutputDevice(in: AudioOutput.devices())
+        soundOn?.playbackDeviceIdentifier = device
+        soundOff?.playbackDeviceIdentifier = device
         (on ? soundOn : soundOff)?.play()
+    }
+
+    private func connectedOutputDevice(in devices: [AudioOutput.Device]) -> String? {
+        devices.contains { $0.uid == outputDevice } ? outputDevice : nil
+    }
+
+    /// Plays the "on" sound, then the "off" sound.
+    private func previewSounds() {
+        playSound(on: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+            self?.soundOff?.play()
+        }
+    }
+
+    private func animate(on: Bool) {
+        guard animateIcon, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let button = statusItem.button else { return }
+        statusItem.length = IconAnimator.canvas.width + 4
+        animator.play(on: on, in: button) { [weak self] in self?.render() }
     }
 
     private func render() {
         guard let button = statusItem.button else { return }
         let on = capsOn ?? false
+        animator.stop()
+        statusItem.length = NSStatusItem.variableLength
         button.title = ""
         if on {
             button.image = Self.badgeImage()
@@ -214,6 +256,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         border.state = showBorder ? .on : .off
         menu.addItem(border)
 
+        let animation = NSMenuItem(title: "Funny Icon Animation",
+                                   action: #selector(toggleAnimation), keyEquivalent: "")
+        animation.target = self
+        animation.state = animateIcon ? .on : .off
+        menu.addItem(animation)
+
         let soundItem = NSMenuItem(title: "Sound", action: nil, keyEquivalent: "")
         let soundMenu = NSMenu()
         let current = soundPack
@@ -228,6 +276,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.target = self
             item.representedObject = pack.id
             item.state = current == pack.id ? .on : .off
+            soundMenu.addItem(item)
+        }
+        soundMenu.addItem(.separator())
+        let header = NSMenuItem(title: "Play Through", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        soundMenu.addItem(header)
+        let devices = AudioOutput.devices()
+        let selected = connectedOutputDevice(in: devices)
+        let choices: [(uid: String?, name: String)] =
+            [(nil, "System Default")] + devices.map { ($0.uid, $0.name) }
+        for choice in choices {
+            let item = NSMenuItem(title: choice.name,
+                                  action: #selector(chooseOutputDevice(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = choice.uid
+            item.state = selected == choice.uid ? .on : .off
+            item.indentationLevel = 1
             soundMenu.addItem(item)
         }
         soundItem.submenu = soundMenu
@@ -294,11 +359,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func chooseSoundPack(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
         soundPack = id
-        // Preview: the "on" sound, then the "off" sound.
-        playSound(on: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
-            self?.soundOff?.play()
-        }
+        previewSounds()
+    }
+
+    @objc private func chooseOutputDevice(_ sender: NSMenuItem) {
+        outputDevice = sender.representedObject as? String
+        previewSounds()
+    }
+
+    @objc private func toggleAnimation() {
+        animateIcon.toggle()
+        render()
     }
 
     @objc private func checkForUpdates() {
