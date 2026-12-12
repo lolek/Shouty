@@ -220,7 +220,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         func item(_ title: String, _ symbol: String?, _ action: Selector?, key: String = "") -> NSMenuItem {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.target = action == nil ? nil : self
-            if let symbol { item.image = Self.menuSymbol(symbol) }
+            if let symbol {
+                item.image = Self.menuSymbol(symbol)
+                Self.forceImageVisible(item)
+            }
             return item
         }
 
@@ -315,6 +318,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)
         img?.isTemplate = true
         return img
+    }
+
+    /// macOS 27+ hides menu item images unless `preferredImageVisibility` is `.visible` (1).
+    /// Set through the runtime so the code still compiles with older SDKs (CI).
+    private static func forceImageVisible(_ item: NSMenuItem) {
+        if item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) {
+            item.setValue(1, forKey: "preferredImageVisibility")
+        }
     }
 
     @objc private func toggleBorder() {
